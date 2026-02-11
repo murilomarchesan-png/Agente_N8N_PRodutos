@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluxo n8n — Agente de Marketing de Produtos</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --bg-surface: #16213e;
+    --bg-card: #1e2a4a;
+    --border: #2a3a5c;
+    --text: #e0e6f0;
+    --text-muted: #8892a8;
+    --accent-orange: #ff6b35;
+    --accent-blue: #4ecdc4;
+    --accent-purple: #a855f7;
+    --accent-green: #22c55e;
+    --accent-yellow: #fbbf24;
+    --accent-pink: #f472b6;
+    --accent-cyan: #06b6d4;
+    --accent-red: #ef4444;
+    --n8n-green: #00c853;
+    --connector: #4a5a7c;
+    --tip-bg: #0d1117;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    padding: 28px 36px 18px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, var(--bg) 0%, var(--bg-surface) 100%);
+  }
+  .header-top { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .n8n-badge {
+    background: var(--n8n-green); color: #000;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px;
+    padding: 4px 10px; border-radius: 6px;
+  }
+  .header h1 { font-size: 21px; font-weight: 600; }
+  .header p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+  .legend { display: flex; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* ===== CANVAS ===== */
+  .canvas { padding: 36px; overflow-x: auto; }
+
+  /* ===== PHASE ===== */
+  .phase { margin-bottom: 16px; }
+  .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .phase-tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; padding: 5px 12px; border-radius: 6px;
+    white-space: nowrap;
+  }
+  .phase-tag.input { background: rgba(255,107,53,0.15); color: var(--accent-orange); }
+  .phase-tag.collect { background: rgba(78,205,196,0.15); color: var(--accent-blue); }
+  .phase-tag.analyze { background: rgba(168,85,247,0.15); color: var(--accent-purple); }
+  .phase-tag.generate { background: rgba(6,182,212,0.15); color: var(--accent-cyan); }
+  .phase-tag.deliver { background: rgba(34,197,94,0.15); color: var(--accent-green); }
+  .phase-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* ===== NODE ROW ===== */
+  .node-row {
+    display: flex; align-items: center; gap: 8px;
+    flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px;
+  }
+
+  /* ===== NODE ===== */
+  .node {
+    background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; min-width: 165px; max-width: 195px; flex-shrink: 0;
+    transition: all 0.2s ease; position: relative; cursor: default;
+  }
+  .node:hover {
+    transform: translateY(-2px); border-color: var(--accent-blue);
+    box-shadow: 0 6px 24px rgba(78,205,196,0.1);
+  }
+  .node-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; margin-bottom: 8px;
+  }
+  .node-title { font-size: 12.5px; font-weight: 600; margin-bottom: 3px; line-height: 1.3; }
+  .node-type { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--text-muted); margin-bottom: 5px; }
+  .node-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.45; }
+
+  /* Node colors */
+  .node.orange { border-left: 3px solid var(--accent-orange); }
+  .node.orange .node-icon { background: rgba(255,107,53,0.15); color: var(--accent-orange); }
+  .node.blue { border-left: 3px solid var(--accent-blue); }
+  .node.blue .node-icon { background: rgba(78,205,196,0.15); color: var(--accent-blue); }
+  .node.purple { border-left: 3px solid var(--accent-purple); }
+  .node.purple .node-icon { background: rgba(168,85,247,0.15); color: var(--accent-purple); }
+  .node.green { border-left: 3px solid var(--accent-green); }
+  .node.green .node-icon { background: rgba(34,197,94,0.15); color: var(--accent-green); }
+  .node.yellow { border-left: 3px solid var(--accent-yellow); }
+  .node.yellow .node-icon { background: rgba(251,191,36,0.15); color: var(--accent-yellow); }
+  .node.pink { border-left: 3px solid var(--accent-pink); }
+  .node.pink .node-icon { background: rgba(244,114,182,0.15); color: var(--accent-pink); }
+  .node.cyan { border-left: 3px solid var(--accent-cyan); }
+  .node.cyan .node-icon { background: rgba(6,182,212,0.15); color: var(--accent-cyan); }
+  .node.red { border-left: 3px solid var(--accent-red); }
+  .node.red .node-icon { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+
+  /* ===== ARROWS ===== */
+  .arrow { flex-shrink: 0; display: flex; align-items: center; padding: 0 2px; }
+  .arrow svg { display: block; }
+  .v-arrow { display: flex; justify-content: center; padding: 6px 0; }
+  .v-arrow svg { display: block; }
+
+  /* ===== PARALLEL ===== */
+  .parallel-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .parallel-stack { display: flex; flex-direction: column; gap: 8px; }
+  .parallel-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    color: var(--accent-yellow); letter-spacing: 1px; text-transform: uppercase;
+    text-align: center; margin-bottom: 4px;
+  }
+  .merge {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--bg-surface); border: 2px solid var(--connector);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0; color: var(--text-muted);
+  }
+
+  /* ===== TOOLTIP — FIXED POPUP (click based via JS) ===== */
+  .tip-popup {
+    position: fixed;
+    background: var(--tip-bg);
+    border: 1px solid var(--accent-blue);
+    border-radius: 12px;
+    padding: 16px 18px;
+    width: 270px;
+    z-index: 9999;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.6), 0 0 0 1px rgba(78,205,196,0.2);
+    pointer-events: auto;
+    display: none;
+  }
+  .tip-popup.visible { display: block; animation: tipIn 0.2s ease; }
+  @keyframes tipIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .tip-popup .tip-close {
+    position: absolute; top: 8px; right: 10px;
+    background: none; border: none; color: var(--text-muted);
+    font-size: 16px; cursor: pointer; line-height: 1;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .tip-popup .tip-close:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+  .tip-popup .tip-title {
+    font-size: 12px; font-weight: 600; color: var(--accent-blue); margin-bottom: 8px;
+    padding-right: 20px;
+  }
+  .tip-popup .tip-body { font-size: 11px; color: var(--text-muted); line-height: 1.7; }
+
+  /* Click hint on nodes */
+  .node::after {
+    content: 'clique para detalhes';
+    position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%);
+    font-size: 8.5px; color: var(--text-muted); opacity: 0;
+    transition: opacity 0.2s; white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .node:hover::after { opacity: 0.6; }
+  .node.active { border-color: var(--accent-blue); box-shadow: 0 0 0 2px rgba(78,205,196,0.25); }
+
+  /* Animations */
+  .node { animation: fadeUp 0.35s ease both; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <span class="n8n-badge">n8n</span>
+    <h1>Agente de Inteligência de Marketing de Produtos</h1>
+  </div>
+  <p>Fluxo ilustrativo dos nós — Clique em qualquer nó para ver os detalhes completos</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent-orange)"></div>Input / Trigger</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent-blue)"></div>Coleta de Dados</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent-purple)"></div>Processamento IA</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent-cyan)"></div>Geração</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent-green)"></div>Entrega</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent-yellow)"></div>Armazenamento</div>
+  </div>
+</div>
+
+<!-- FIXED TOOLTIP POPUP -->
+<div class="tip-popup" id="tipPopup">
+  <button class="tip-close" id="tipClose">&times;</button>
+  <div class="tip-title" id="tipTitle"></div>
+  <div class="tip-body" id="tipBody"></div>
+</div>
+
+<div class="canvas">
+
+  <!-- ══════════════════ FASE 1: ENTRADA ══════════════════ -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-tag input">① ENTRADA</span>
+      <div class="phase-line"></div>
+    </div>
+    <div class="node-row">
+
+      <div class="node orange" data-tip-title="Gatilho Principal — Webhook" data-tip-body="• Endpoint: POST /api/analyze-product<br>• Campos aceitos: nome, categoria, specs, canal de venda<br>• Valida campos obrigatórios antes de prosseguir<br>• Retorna ID da análise para acompanhamento<br>• Suporta chamadas de ERP, formulário web ou n8n externo">
+        <div class="node-icon">⚡</div>
+        <div class="node-title">Webhook Trigger</div>
+        <div class="node-type">n8n Webhook</div>
+        <div class="node-desc">Recebe requisição com dados do produto</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node orange" data-tip-title="Trigger Alternativo — WhatsApp" data-tip-body="• Comando: /analisar [nome do produto]<br>• Exemplo: /analisar Expositor 390L Full Black<br>• Aceita mensagem de áudio (transcrito via Whisper)<br>• Confirma recebimento com mensagem de status<br>• Envia progresso: 'Iniciando análise...' → 'Coletando dados...'">
+        <div class="node-icon">📱</div>
+        <div class="node-title">WhatsApp Trigger</div>
+        <div class="node-type">Evolution API</div>
+        <div class="node-desc">Mensagem via WhatsApp com nome do produto</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node purple" data-tip-title="Processamento do Input — AI Parser" data-tip-body="• Normaliza nome do produto para forma canônica<br>• Identifica categoria e subcategoria automaticamente<br>• Extrai specs: capacidade, cor, tipo, voltagem<br>• Gera 5-8 queries de busca otimizadas por fonte<br>• Define palavras-chave específicas para cada marketplace<br>• Output: JSON estruturado com todas as variáveis de busca">
+        <div class="node-icon">🧠</div>
+        <div class="node-title">AI Parser</div>
+        <div class="node-type">Claude / GPT-4o</div>
+        <div class="node-desc">Interpreta input e gera queries de busca</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node yellow" data-tip-title="Verificação de Cache — Redis" data-tip-body="• TTL de 72 horas para dados de preço<br>• TTL de 7 dias para especificações técnicas<br>• Se cache válido e completo → pula etapa de coleta<br>• Se cache parcial → coleta apenas dados faltantes<br>• Chave de cache: hash(produto + categoria + região)<br>• Economia de até 80% em chamadas de API quando há cache">
+        <div class="node-icon">🗄️</div>
+        <div class="node-title">Check Cache</div>
+        <div class="node-type">Redis</div>
+        <div class="node-desc">Verifica se já existe análise recente</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="v-arrow"><svg width="16" height="32"><line x1="8" y1="0" x2="8" y2="24" stroke="#4a5a7c" stroke-width="2"/><polygon points="3,24 8,32 13,24" fill="#4a5a7c"/></svg></div>
+
+  <!-- ══════════════════ FASE 2: COLETA ══════════════════ -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-tag collect">② COLETA PARALELA</span>
+      <div class="phase-line"></div>
+    </div>
+    <div class="node-row">
+
+      <div class="node orange" data-tip-title="Distribuição Paralela — Switch" data-tip-body="• Divide as queries por tipo de fonte de dados<br>• Cada branch executa de forma independente<br>• Timeout de 60 segundos por branch<br>• Retry automático (até 3x) em caso de falha<br>• Continua mesmo se uma branch falhar (graceful degradation)">
+        <div class="node-icon">🔀</div>
+        <div class="node-title">Split Queries</div>
+        <div class="node-type">n8n Switch</div>
+        <div class="node-desc">Distribui buscas em paralelo</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="parallel-group">
+        <div class="parallel-stack">
+          <div class="parallel-label">⤷ execução paralela</div>
+
+          <div class="node blue" data-tip-title="Scraper de Marketplaces" data-tip-body="• Mercado Livre: preço, vendedor, reputação, frete<br>• Magazine Luiza: preço à vista/parcelado, estoque<br>• Amazon BR: preço, rating, nº reviews, BSR<br>• Shopee: preço, vendas, cupons disponíveis<br>• Americanas: preço, marketplace vs 1P<br>• Coleta variações: cor, voltagem, capacidade">
+            <div class="node-icon">🛒</div>
+            <div class="node-title">Scraper Marketplaces</div>
+            <div class="node-type">Apify / Bright Data</div>
+            <div class="node-desc">ML, Magalu, Amazon, Shopee, Americanas</div>
+          </div>
+
+          <div class="node blue" data-tip-title="Comparadores de Preço" data-tip-body="• Buscapé: menor preço atual, histórico 6 meses<br>• Zoom: comparativo de lojas, alertas de preço<br>• Google Shopping: anúncios ativos, preço por seller<br>• Extrai gráfico de evolução de preço<br>• Identifica quantidade de lojas vendendo<br>• Calcula preço médio ponderado de mercado">
+            <div class="node-icon">📊</div>
+            <div class="node-title">Comparadores de Preço</div>
+            <div class="node-type">SerpAPI / Scraping</div>
+            <div class="node-desc">Buscapé, Zoom, Google Shopping</div>
+          </div>
+
+          <div class="node blue" data-tip-title="Busca Web Contextual — Perplexity" data-tip-body="• Ficha técnica oficial do fabricante<br>• Reviews em blogs especializados e YouTube<br>• Artigos comparativos já existentes no mercado<br>• Reclame Aqui: nota da marca e principais reclamações<br>• Manuais, certificações (INMETRO, PROCEL)<br>• Fóruns e comunidades com feedbacks reais">
+            <div class="node-icon">🔍</div>
+            <div class="node-title">Busca Web Geral</div>
+            <div class="node-type">Perplexity API</div>
+            <div class="node-desc">Reviews, datasheets, análises</div>
+          </div>
+
+          <div class="node blue" data-tip-title="Sites de Fabricantes — Catálogos" data-tip-body="• Preço sugerido pelo fabricante (MSRP)<br>• Especificações oficiais completas e atualizadas<br>• Linha de produtos relacionados (upsell/cross-sell)<br>• Condições de garantia e assistência técnica<br>• Material de marketing oficial (fotos HD, descritivos)<br>• PDFs técnicos e datasheets para download">
+            <div class="node-icon">🏭</div>
+            <div class="node-title">Sites Fabricantes</div>
+            <div class="node-type">HTTP Request / Crawlee</div>
+            <div class="node-desc">Catálogos oficiais e PDFs técnicos</div>
+          </div>
+        </div>
+
+        <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+        <div class="merge" title="Merge — Consolida todos os resultados">⊕</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node purple" data-tip-title="Pipeline de Normalização" data-tip-body="• Unifica nomenclaturas de produtos entre fontes<br>• Converte unidades: litros, ml, cm, mm, kg<br>• Deduplica produtos iguais vindos de fontes diferentes<br>• Categoriza cada concorrente por faixa de preço<br>• Remove dados inconsistentes ou incompletos<br>• Output: JSON padronizado pronto para análise IA">
+        <div class="node-icon">🔄</div>
+        <div class="node-title">Normalizar Dados</div>
+        <div class="node-type">n8n Code + IA</div>
+        <div class="node-desc">Padroniza unidades, nomes, moedas</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="v-arrow"><svg width="16" height="32"><line x1="8" y1="0" x2="8" y2="24" stroke="#4a5a7c" stroke-width="2"/><polygon points="3,24 8,32 13,24" fill="#4a5a7c"/></svg></div>
+
+  <!-- ══════════════════ FASE 3: ANÁLISE ══════════════════ -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-tag analyze">③ ANÁLISE IA</span>
+      <div class="phase-line"></div>
+    </div>
+    <div class="node-row">
+
+      <div class="node purple" data-tip-title="Matriz Comparativa Feature-by-Feature" data-tip-body="• Tabela com todos os concorrentes lado a lado<br>• Specs: capacidade, dimensões, peso, consumo, voltagem<br>• Funcionalidades: tipo de porta, iluminação, controle temp.<br>• Score de completude funcional (0-100) por produto<br>• Funcionalidades exclusivas de cada concorrente destacadas<br>• Identificação de gaps e oportunidades de diferenciação">
+        <div class="node-icon">📋</div>
+        <div class="node-title">Matriz Comparativa</div>
+        <div class="node-type">Claude API</div>
+        <div class="node-desc">Tabela feature-by-feature</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node purple" data-tip-title="Análise Completa de Preços" data-tip-body="• Faixas: mínimo / média / máximo por produto<br>• Preço por canal: marketplace vs loja oficial vs distribuidor<br>• Tendência de preço nos últimos 3-6 meses<br>• Condições comerciais: parcelamento, desconto à vista, frete<br>• Preço por litro/unidade para normalização<br>• Sugestão de faixa de preço para posicionamento desejado">
+        <div class="node-icon">💰</div>
+        <div class="node-title">Análise de Preços</div>
+        <div class="node-type">Claude API + Code</div>
+        <div class="node-desc">Faixas, tendências, posicionamento</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node purple" data-tip-title="Análise SWOT Competitiva" data-tip-body="• Forças: diferenciais do produto vs concorrência<br>• Fraquezas: pontos onde concorrentes são superiores<br>• Oportunidades: nichos mal atendidos, gaps no mercado<br>• Ameaças: concorrentes dominantes, tendências adversas<br>• Priorização das ações por impacto × esforço<br>• Recomendações estratégicas acionáveis">
+        <div class="node-icon">⚔️</div>
+        <div class="node-title">SWOT Competitivo</div>
+        <div class="node-type">Claude API</div>
+        <div class="node-desc">Forças, fraquezas, oportunidades, ameaças</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node pink" data-tip-title="Análise de Sentimento & Reviews" data-tip-body="• Consolida reviews de todas as fontes coletadas<br>• Classificação: positivo / neutro / negativo por tema<br>• Temas recorrentes nos elogios e reclamações<br>• Score de satisfação (0-10) por concorrente<br>• Red flags: problemas graves ou recorrentes<br>• Oportunidades: o que consumidores desejam e não encontram">
+        <div class="node-icon">💬</div>
+        <div class="node-title">Sentimento & Reviews</div>
+        <div class="node-type">Claude API</div>
+        <div class="node-desc">Análise de avaliações e reputação</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node cyan" data-tip-title="Argumentos de Venda & FAQ" data-tip-body="• Top 5 diferenciais competitivos do produto<br>• Talking points prontos para equipe de vendas<br>• FAQ com respostas para as 10 objeções mais comuns<br>• Comparação simplificada 'Nosso Produto vs Concorrente X'<br>• Sugestão de posicionamento e narrativa de venda<br>• Material pronto para treinamento da equipe comercial">
+        <div class="node-icon">🎯</div>
+        <div class="node-title">Argumentos de Venda</div>
+        <div class="node-type">Claude API</div>
+        <div class="node-desc">Talking points e FAQ de objeções</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="v-arrow"><svg width="16" height="32"><line x1="8" y1="0" x2="8" y2="24" stroke="#4a5a7c" stroke-width="2"/><polygon points="3,24 8,32 13,24" fill="#4a5a7c"/></svg></div>
+
+  <!-- ══════════════════ FASE 4: GERAÇÃO ══════════════════ -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-tag generate">④ GERAÇÃO DO RELATÓRIO</span>
+      <div class="phase-line"></div>
+    </div>
+    <div class="node-row">
+
+      <div class="node cyan" data-tip-title="Geração de Gráficos Comparativos" data-tip-body="• Barras horizontais: preço por concorrente<br>• Gráfico radar: features por produto (5-8 eixos)<br>• Dispersão: preço vs rating de cada concorrente<br>• Linha temporal: evolução de preço (3-6 meses)<br>• Pizza: market share estimado por marca<br>• Exporta imagens PNG em alta resolução para o relatório">
+        <div class="node-icon">📈</div>
+        <div class="node-title">Gerar Gráficos</div>
+        <div class="node-type">QuickChart API</div>
+        <div class="node-desc">Gráficos de preço, radar de features</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node purple" data-tip-title="Compilação do Relatório — IA" data-tip-body="• Gera texto completo com as 11 seções padronizadas<br>• Visão Geral → Panorama → Mapa de Concorrentes<br>• Tabela Comparativa → Preços → Reputação<br>• SWOT → Precificação → Argumentos de Venda<br>• Recomendações Estratégicas → Fontes e Anexos<br>• Resultado: ~15-25 páginas, tom profissional e acionável">
+        <div class="node-icon">📝</div>
+        <div class="node-title">Compilar Relatório</div>
+        <div class="node-type">Claude API</div>
+        <div class="node-desc">Gera texto completo com 11 seções</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node green" data-tip-title="Formatação Final — PDF e Google Docs" data-tip-body="• Aplica template com header/footer corporativo<br>• Insere tabelas formatadas com cores e destaque<br>• Embute gráficos gerados na etapa anterior<br>• Gera sumário automático com links internos<br>• Exporta em PDF (compartilhável) e mantém Google Doc editável<br>• Versão final pronta para apresentação">
+        <div class="node-icon">📄</div>
+        <div class="node-title">Formatar PDF / Docs</div>
+        <div class="node-type">Google Docs API</div>
+        <div class="node-desc">Documento com template profissional</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node green" data-tip-title="Planilha Estruturada — Google Sheets" data-tip-body="• Aba 'Concorrentes': dados completos de cada um<br>• Aba 'Preços por Canal': marketplace, loja, distribuidor<br>• Aba 'Specs Comparativas': tabela técnica lado a lado<br>• Aba 'Reviews': consolidado de avaliações e sentimento<br>• Formatação condicional automática (cores por faixa)<br>• Fórmulas prontas para análises adicionais">
+        <div class="node-icon">📊</div>
+        <div class="node-title">Planilha de Dados</div>
+        <div class="node-type">Google Sheets API</div>
+        <div class="node-desc">Base estruturada com dados brutos</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="v-arrow"><svg width="16" height="32"><line x1="8" y1="0" x2="8" y2="24" stroke="#4a5a7c" stroke-width="2"/><polygon points="3,24 8,32 13,24" fill="#4a5a7c"/></svg></div>
+
+  <!-- ══════════════════ FASE 5: ENTREGA ══════════════════ -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-tag deliver">⑤ ARMAZENAMENTO & ENTREGA</span>
+      <div class="phase-line"></div>
+    </div>
+    <div class="node-row">
+
+      <div class="node yellow" data-tip-title="Persistência — PostgreSQL" data-tip-body="• Tabela: product_analyses (análise completa)<br>• Tabela: competitors (dados de cada concorrente)<br>• Tabela: price_history (histórico de preços)<br>• Tabela: market_insights (insights gerados)<br>• Indexação por produto, categoria e data<br>• Base para consultas futuras e monitoramento contínuo">
+        <div class="node-icon">💾</div>
+        <div class="node-title">Salvar PostgreSQL</div>
+        <div class="node-type">PostgreSQL</div>
+        <div class="node-desc">Armazena análise na base histórica</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node yellow" data-tip-title="Upload — Google Drive" data-tip-body="• Pasta: /Marketing/Análises Competitivas/<br>• Subpasta automática: /[Categoria]/[Produto]/<br>• Arquivos: Relatório.pdf + Dados.xlsx<br>• Permissões compartilhadas com equipe<br>• Retorna link de compartilhamento direto<br>• Organização automática por data e categoria">
+        <div class="node-icon">☁️</div>
+        <div class="node-title">Upload Google Drive</div>
+        <div class="node-type">Google Drive API</div>
+        <div class="node-desc">PDF + Planilha na pasta compartilhada</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node green" data-tip-title="Notificação — WhatsApp" data-tip-body="✅ Análise concluída em 12 minutos!<br><br>📦 Produto: Expositor 390L Full Black<br>🏆 Líder de mercado: Metalfrio VB40AH (R$ 4.200)<br>💰 Faixa de preço: R$ 3.200 — R$ 5.800<br>⭐ Melhor avaliado: Gelopar GPTU-40 (4.3/5)<br>📊 6 concorrentes diretos mapeados<br>📎 Relatório completo: [link do Google Drive]">
+        <div class="node-icon">📱</div>
+        <div class="node-title">Resumo WhatsApp</div>
+        <div class="node-type">Evolution API</div>
+        <div class="node-desc">Resumo executivo + link do relatório</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node green" data-tip-title="Distribuição — Email Comercial" data-tip-body="• Assunto: [Análise] Expositor 390L Full Black — Relatório<br>• Corpo: resumo executivo com destaques principais<br>• Anexo: PDF do relatório completo<br>• Link: planilha de dados no Google Sheets<br>• Lista de distribuição configurável por categoria<br>• CC para gestão quando produtos estratégicos">
+        <div class="node-icon">📧</div>
+        <div class="node-title">Email Comercial</div>
+        <div class="node-type">Gmail / SMTP</div>
+        <div class="node-desc">Envia relatório para stakeholders</div>
+      </div>
+
+      <div class="arrow"><svg width="44" height="16"><line x1="0" y1="8" x2="36" y2="8" stroke="#4a5a7c" stroke-width="2"/><polygon points="36,3 44,8 36,13" fill="#4a5a7c"/></svg></div>
+
+      <div class="node red" data-tip-title="Monitoramento Contínuo — Cron" data-tip-body="• Agenda verificação semanal de preços dos concorrentes<br>• Alerta automático se variação de preço > 10%<br>• Detecta novos concorrentes entrando no segmento<br>• Gera relatório consolidado mensal de movimentações<br>• Configurável por produto e por categoria<br>• Pode ser pausado/retomado por produto específico">
+        <div class="node-icon">⏰</div>
+        <div class="node-title">Agendar Monitor</div>
+        <div class="node-type">n8n Cron Trigger</div>
+        <div class="node-desc">Programa monitoramento contínuo</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const tipPopup = document.getElementById('tipPopup');
+  const tipTitle = document.getElementById('tipTitle');
+  const tipBody = document.getElementById('tipBody');
+  const tipClose = document.getElementById('tipClose');
+  let activeNode = null;
+
+  // Position tooltip near the clicked node, always visible
+  function showTip(node) {
+    const title = node.getAttribute('data-tip-title');
+    const body = node.getAttribute('data-tip-body');
+    if (!title) return;
+
+    tipTitle.textContent = title;
+    tipBody.innerHTML = body;
+
+    // Remove active from previous
+    if (activeNode) activeNode.classList.remove('active');
+    activeNode = node;
+    node.classList.add('active');
+
+    // Show first to measure
+    tipPopup.classList.add('visible');
+
+    const rect = node.getBoundingClientRect();
+    const popW = tipPopup.offsetWidth;
+    const popH = tipPopup.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    // Try right side first
+    let left = rect.right + 12;
+    let top = rect.top + (rect.height / 2) - (popH / 2);
+
+    // If overflows right, try left
+    if (left + popW > vw - 16) {
+      left = rect.left - popW - 12;
+    }
+
+    // If overflows left, put below
+    if (left < 16) {
+      left = rect.left;
+      top = rect.bottom + 12;
+    }
+
+    // Keep within vertical bounds
+    if (top < 8) top = 8;
+    if (top + popH > vh - 8) top = vh - popH - 8;
+
+    tipPopup.style.left = left + 'px';
+    tipPopup.style.top = top + 'px';
+  }
+
+  function hideTip() {
+    tipPopup.classList.remove('visible');
+    if (activeNode) {
+      activeNode.classList.remove('active');
+      activeNode = null;
+    }
+  }
+
+  // Click on nodes
+  document.querySelectorAll('.node[data-tip-title]').forEach(node => {
+    node.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (activeNode === node) {
+        hideTip();
+      } else {
+        showTip(node);
+      }
+    });
+  });
+
+  // Close button
+  tipClose.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hideTip();
+  });
+
+  // Click outside closes
+  document.addEventListener('click', () => hideTip());
+  tipPopup.addEventListener('click', (e) => e.stopPropagation());
+</script>
+
+</body>
+</html>
